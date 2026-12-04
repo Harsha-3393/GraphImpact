@@ -1,0 +1,82 @@
+# GraphImpact configuration. Every value can be overridden with environment variables
+# (e.g. SPRING_NEO4J_AUTHENTICATION_PASSWORD, GRAPHIMPACT_WORKSPACE_DIR) or --key=value arguments.
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: graphimpact
+  neo4j:
+    uri: ${NEO4J_URI:bolt://localhost:7687}
+    authentication:
+      username: ${NEO4J_USERNAME:neo4j}
+      # No password in source code: provide NEO4J_PASSWORD (see .env.example / docker-compose.yml)
+      password: ${NEO4J_PASSWORD:}
+  jackson:
+    default-property-inclusion: always
+  mvc:
+    problemdetails:
+      enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+graphimpact:
+  workspace-dir: ${GRAPHIMPACT_WORKSPACE_DIR:${user.home}/.graphimpact/workspace}
+  database: ${NEO4J_DATABASE:}
+  analysis:
+    language-level: JAVA_17
+    extra-classpath-jars: []
+  incremental:
+    full-rebuild-threshold: 0.6
+    write-batch-size: 1000
+  impact:
+    default-max-depth: 5
+    max-impacted-methods: 5000
+    max-visual-nodes: 250
+    history-candidate-min-confidence: 0.3
+    history-candidate-min-support: 2
+  history:
+    default-max-commits: 500
+    max-methods-per-commit-for-co-change: 30
+    max-files-per-commit: 200
+    min-co-change-support: 2
+    skip-merge-commits: true
+  risk:
+    model: weighted-heuristic
+    weights:
+      IMPACT_BREADTH: 0.18
+      PROPAGATION_DEPTH: 0.10
+      FAN_IN: 0.12
+      CHANGE_FREQUENCY: 0.10
+      BUG_FIX_HISTORY: 0.14
+      COMPLEXITY: 0.10
+      CRITICALITY: 0.10
+      TEST_GAP: 0.12
+      MISSED_CO_CHANGE: 0.04
+    low-threshold: 25
+    medium-threshold: 50
+    high-threshold: 75
+    entry-point-criticality: 0.6
+    default-criticality: 0.2
+    # Package globs -> criticality in [0,1]. Example values for the bundled sample repository.
+    module-criticality:
+      "[com.shop.payment.**]": 1.0
+      "[com.shop.order.**]": 0.8
+  tests:
+    max-recommendations: 50
+  cors:
+    allowed-origins:
+      - http://localhost:5173
+      - http://localhost:4173
+
+logging:
+  level:
+    com.graphimpact: INFO
+    org.neo4j.driver: WARN

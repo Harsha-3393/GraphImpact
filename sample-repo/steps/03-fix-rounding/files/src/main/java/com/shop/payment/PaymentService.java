@@ -1,0 +1,39 @@
+package com.shop.payment;
+
+import com.shop.order.Order;
+
+/** Charges orders through a payment gateway. */
+public class PaymentService {
+    private final PaymentGateway gateway;
+    private final TaxCalculator taxCalculator;
+
+    public PaymentService(PaymentGateway gateway, TaxCalculator taxCalculator) {
+        this.gateway = gateway;
+        this.taxCalculator = taxCalculator;
+    }
+
+    public Payment processPayment(Order order) {
+        return processPayment(order, "");
+    }
+
+    public Payment processPayment(Order order, String couponCode) {
+        double total = calculateTotal(order);
+        if (couponCode.startsWith("SAVE")) {
+            total = total * 0.9;
+        }
+        boolean ok = gateway.charge(order.getCustomerId(), total);
+        return new Payment(order.getId(), total, ok);
+    }
+
+    public double calculateTotal(Order order) {
+        double subtotal = order.subtotal();
+        double total = subtotal + taxCalculator.taxFor(subtotal);
+        return Math.round(total * 100.0) / 100.0;
+    }
+
+    /** @deprecated use the gateway directly */
+    @Deprecated
+    public boolean legacyRefund(Order order) {
+        return gateway.refund(order.getCustomerId(), calculateTotal(order));
+    }
+}
